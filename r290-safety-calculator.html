@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a1628">
+<meta name="description" content="Calcolatore distanze di sicurezza per pompe di calore con gas R-290 · EN 378 · IEC 60335-2-40">
+<title>R-290 Safety Calc</title>
+<link rel="manifest" href="data:application/json,%7B%22name%22%3A%22R-290%20Safety%20Calc%22%2C%22short_name%22%3A%22R290%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22theme_color%22%3A%22%230a1628%22%2C%22background_color%22%3A%22%230a1628%22%7D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a1628;
+  --bg2: #0f1e38;
+  --bg3: #162444;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --text: #e8f0fe;
+  --text2: #8ba3cc;
+  --text3: #4a6490;
+  --accent: #2dd4bf;
+  --accent2: #0ea5e9;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+  --ok: #22c55e;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;min-height:100vh}
+
+/* HEADER */
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+.logo-mark{width:36px;height:36px;background:linear-gradient(135deg,#0ea5e9,#2dd4bf);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:600;font-size:11px;color:#0a1628;flex-shrink:0}
+.app-name{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--text);letter-spacing:-0.3px}
+.app-sub{font-size:11px;color:var(--text2);margin-top:1px}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.gas-badge{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 8px;border-radius:4px;letter-spacing:0.5px}
+
+/* TABS */
+.tabs{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1;min-width:80px;padding:11px 8px 10px;text-align:center;font-size:12px;font-weight:500;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color 0.2s,border-color 0.2s;background:none;border-top:none;border-left:none;border-right:none}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-icon{font-size:16px;display:block;margin-bottom:2px}
+
+/* CONTENT */
+.content{flex:1;padding:16px 16px 80px;max-width:800px;width:100%;margin:0 auto}
+.panel{display:none}.panel.active{display:block}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px;z-index:200;max-width:800px;margin:0 auto}
+.bnav-home{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--accent);cursor:pointer;background:none;border:none;padding:6px 10px;border-radius:6px;transition:background 0.15s}
+.bnav-home:hover{background:rgba(45,212,191,0.08)}
+.bnav-info{font-size:11px;color:var(--text3);font-style:italic}
+.bnav-context{font-family:var(--mono);font-size:10px;color:var(--text3);background:var(--bg3);border:1px solid var(--border);padding:3px 8px;border-radius:4px}
+/* fix: bottom nav centered on wide screens */
+@media(min-width:800px){.bottom-nav{left:50%;transform:translateX(-50%);width:800px;border-radius:0}}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.card-hd{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--text2);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.card-hd .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.form-grid{grid-template-columns:1fr}}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:11px;color:var(--text2);font-weight:500}
+select,input[type=number],input[type=text]{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;color:var(--text);font-family:var(--sans);font-size:13px;padding:8px 10px;width:100%;outline:none;transition:border-color 0.2s}
+select:focus,input:focus{border-color:var(--accent)}
+select option{background:var(--bg3)}
+
+/* RESULTS */
+.result-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:420px){.result-row{grid-template-columns:1fr 1fr}}
+.rcard{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;text-align:center;position:relative;overflow:hidden}
+.rcard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.rcard.ok::before{background:var(--ok)}
+.rcard.warn::before{background:var(--warn)}
+.rcard.danger::before{background:var(--danger)}
+.rcard-label{font-size:10px;color:var(--text3);font-weight:500;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:4px}
+.rcard-value{font-family:var(--mono);font-size:22px;font-weight:600}
+.rcard.ok .rcard-value{color:var(--ok)}
+.rcard.warn .rcard-value{color:var(--warn)}
+.rcard.danger .rcard-value{color:var(--danger)}
+.rcard-unit{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* CHECKLIST */
+.check-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.check-item{background:var(--bg3);border-radius:6px;padding:8px 10px;font-size:12px;display:flex;align-items:center;gap:8px;border:1px solid var(--border)}
+.check-item .ci-status{width:18px;height:18px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.ci-ok{background:rgba(34,197,94,0.15);color:var(--ok)}
+.ci-warn{background:rgba(239,68,68,0.15);color:var(--danger)}
+.ci-nd{background:rgba(255,255,255,0.05);color:var(--text3)}
+.ci-label{flex:1;color:var(--text2)}
+
+/* INFO BOX */
+.info-box{background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.2);border-radius:8px;padding:10px 12px;font-size:12px;color:#7dd3fc;line-height:1.6;display:flex;gap:8px}
+.info-box .ib-icon{flex-shrink:0;font-size:15px;margin-top:1px}
+.warn-box{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);color:#fcd34d}
+
+/* FORMULA */
+.formula-block{background:var(--bg3);border-left:3px solid var(--accent);border-radius:0 6px 6px 0;padding:10px 12px;font-family:var(--mono);font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.8}
+.formula-block span{color:var(--accent)}
+
+/* TAGS */
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 8px;border-radius:4px;font-weight:500}
+.tag-ok{background:rgba(34,197,94,0.12);color:#86efac}
+.tag-warn{background:rgba(239,68,68,0.12);color:#fca5a5}
+.tag-nd{background:rgba(255,255,255,0.06);color:var(--text3)}
+
+/* BUTTONS */
+.btn{background:transparent;border:1px solid var(--border2);border-radius:6px;color:var(--text);font-family:var(--sans);font-size:13px;font-weight:500;padding:9px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn-accent{background:linear-gradient(135deg,#0ea5e9,#2dd4bf);border:none;color:#0a1628;font-weight:600}
+.btn-accent:hover{opacity:0.9;color:#0a1628}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+
+/* NORM TABLE */
+.norm-table{width:100%;border-collapse:collapse;font-size:12px}
+.norm-table th{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;padding:6px 8px;text-align:left;border-bottom:1px solid var(--border)}
+.norm-table td{padding:7px 8px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+.norm-table tr:last-child td{border-bottom:none}
+.norm-table tr.highlight td{color:var(--text)}
+.norm-table tr.highlight{background:rgba(45,212,191,0.04)}
+
+/* NORME LIST */
+.norm-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.norm-item:last-child{border:none}
+.norm-name{font-weight:500;color:var(--text);font-size:13px;margin-bottom:2px}
+.norm-desc{font-size:11px;color:var(--text3)}
+.norm-pill{font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 8px;border-radius:4px;flex-shrink:0;letter-spacing:0.4px}
+.np-active{background:rgba(34,197,94,0.12);color:#86efac}
+.np-ref{background:rgba(255,255,255,0.06);color:var(--text3)}
+
+/* UPLOAD */
+.drop-zone{border:1.5px dashed var(--border2);border-radius:10px;padding:28px 16px;text-align:center;cursor:pointer;transition:border-color 0.2s;position:relative}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--accent)}
+.drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-icon{font-size:32px;margin-bottom:8px;color:var(--text3)}
+.drop-text{font-size:13px;color:var(--text2);margin-bottom:4px}
+.drop-sub{font-size:11px;color:var(--text3)}
+
+/* AI STATUS */
+.ai-status{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg3);border-radius:8px;font-size:12px;color:var(--text2);margin-top:10px}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.ai-dot.thinking{background:var(--warn);animation:pulse 1s infinite}
+.ai-dot.done{background:var(--ok)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* DB TABLE */
+.db-entry{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--bg3);border-radius:6px;margin-bottom:6px;border:1px solid var(--border)}
+.db-entry:hover{border-color:var(--border2)}
+.db-model{font-weight:500;font-size:12px;flex:1}
+.db-maker{font-size:11px;color:var(--text3)}
+.db-charge{font-family:var(--mono);font-size:12px;color:var(--accent);min-width:60px;text-align:right}
+.db-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:2px 4px;border-radius:4px}
+.db-del:hover{color:var(--danger);background:rgba(239,68,68,0.1)}
+
+/* SECTION DIVIDER */
+.divider{height:1px;background:var(--border);margin:14px 0}
+
+/* SCROLL */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-mark">R290</div>
+  <div>
+    <div class="app-name">Safety Calc</div>
+    <div class="app-sub">Pompe di calore · Distanze sicurezza</div>
+  </div>
+  <div class="header-right">
+    <span class="gas-badge">⚠ A3 INFIAMMABILE</span>
+  </div>
+</div>
+
+<div class="tabs" role="tablist">
+  <button class="tab active" onclick="switchTab('calc')" role="tab" aria-selected="true">
+    <span class="tab-icon">📐</span>Calcolo
+  </button>
+  <button class="tab" onclick="switchTab('pdf')" role="tab">
+    <span class="tab-icon">📄</span>Scheda PDF
+  </button>
+  <button class="tab" onclick="switchTab('db')" role="tab">
+    <span class="tab-icon">🗄️</span>Prodotti
+  </button>
+  <button class="tab" onclick="switchTab('norme')" role="tab">
+    <span class="tab-icon">📋</span>Norme
+  </button>
+  <button class="tab" onclick="switchTab('report')" role="tab">
+    <span class="tab-icon">📊</span>Report
+  </button>
+</div>
+
+<!-- ═══════════════════════════════ CALCOLO ═══════════════════════════════ -->
+<div class="content">
+<div class="panel active" id="panel-calc">
+
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Unità installata</div>
+    <div class="form-grid" style="margin-bottom:10px">
+      <div class="fg">
+        <label>Modello (dal database)</label>
+        <select id="sel-model" onchange="loadFromDB()">
+          <option value="">— Selezione manuale —</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Carica R-290 (kg)</label>
+        <input type="number" id="inp-charge" value="0.320" step="0.001" min="0.050" max="5.000" oninput="calcAll()">
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="fg">
+        <label>Tipo installazione</label>
+        <select id="sel-inst" onchange="calcAll()">
+          <option value="ext">Esterno — spazio aperto</option>
+          <option value="ext_confined">Esterno — spazio confinato (corte, nicchia)</option>
+          <option value="int_vent">Interno con ventilazione naturale</option>
+          <option value="int_mech">Interno con ventilazione meccanica</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Categoria locale</label>
+        <select id="sel-cat" onchange="calcAll()">
+          <option value="pub">Accesso pubblico non controllato</option>
+          <option value="pro">Uso professionale / tecnico</option>
+          <option value="ded">Locale tecnico dedicato chiuso a chiave</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Distanze calcolate · EN 378-3</div>
+    <div class="result-row">
+      <div class="rcard" id="rc-horiz">
+        <div class="rcard-label">Distanza orizzontale min.</div>
+        <div class="rcard-value" id="rv-horiz">—</div>
+        <div class="rcard-unit">metri</div>
+      </div>
+      <div class="rcard" id="rc-zone">
+        <div class="rcard-label">Raggio zona esclusione</div>
+        <div class="rcard-value" id="rv-zone">—</div>
+        <div class="rcard-unit">metri</div>
+      </div>
+      <div class="rcard" id="rc-vert">
+        <div class="rcard-label">Altezza libera pavimento</div>
+        <div class="rcard-value" id="rv-vert">—</div>
+        <div class="rcard-unit">metri</div>
+      </div>
+    </div>
+
+    <div class="formula-block">
+      Vol. critico = carica × 1000 / LFL<br>
+      LFL(R-290) = <span>38 g/m³</span> · Vol. critico = <span id="fv-vc">—</span> m³<br>
+      Raggio esclusione = <span>√(Vol. critico / (π × h_ref))</span> = <span id="fv-rad">—</span> m
+    </div>
+
+    <div class="divider"></div>
+    <div class="card-hd" style="margin-bottom:10px"><span class="dot"></span>Requisiti ventilazione · IEC 60335-2-40</div>
+    <div class="formula-block">
+      Apertura ventilazione min. = carica × 0.14 m²/kg = <span id="fv-vent">—</span> m²<br>
+      Volume locale min. (se chiuso) = Vol. critico × <span>fattore sicurezza 1.5</span> = <span id="fv-vol">—</span> m³
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Checklist elementi critici</div>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:10px">Verifica presenza nel raggio di esclusione calcolato</p>
+    <div class="check-grid" id="check-grid">
+      <!-- generato da JS -->
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Giudizio complessivo</div>
+    <div id="verdict-box" class="info-box">
+      <span class="ib-icon">ℹ️</span>
+      <span id="verdict-text">Inserire i dati dell'unità per ottenere la valutazione.</span>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-accent" onclick="switchTab('report')">📊 Genera report PDF</button>
+    <button class="btn" onclick="switchTab('norme')">📋 Consulta norme</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ PDF SCHEDA ═══════════════════════════════ -->
+<div class="panel" id="panel-pdf">
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Importa scheda tecnica produttore</div>
+    <div class="info-box warn-box" style="margin-bottom:12px">
+      <span class="ib-icon">⚠️</span>
+      <span><strong>Nota:</strong> Il caricamento PDF e l'analisi AI funzionano solo quando l'app è pubblicata su un server web (es. Aruba, Apache, Nginx). Aprendo il file HTML in locale dal browser, questa funzione è bloccata per motivi di sicurezza del browser. L'inserimento manuale qui sotto funziona sempre.</span>
+    </div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.6">
+      Carica il PDF della scheda tecnica del produttore. L'AI estrae automaticamente il modello, la carica di R-290 per ogni taglia e li aggiunge al database prodotti.
+    </p>
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" accept=".pdf,image/*" onchange="handleFile(this.files[0])">
+      <div class="drop-icon">📄</div>
+      <div class="drop-text">Trascina il PDF o clicca per selezionare</div>
+      <div class="drop-sub">PDF scheda tecnica · JPG/PNG foto scheda · Max 20 MB</div>
+    </div>
+    <div class="ai-status" id="ai-status" style="display:none">
+      <div class="ai-dot" id="ai-dot"></div>
+      <span id="ai-msg">In attesa...</span>
+    </div>
+  </div>
+
+  <div class="card" id="extracted-card" style="display:none">
+    <div class="card-hd"><span class="dot"></span>Dati estratti dalla scheda</div>
+    <div id="extracted-content"></div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-accent" id="btn-save-extracted" onclick="saveExtracted()">💾 Salva nel database</button>
+      <button class="btn" onclick="document.getElementById('extracted-card').style.display='none'">✕ Annulla</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Oppure inserimento manuale</div>
+    <div class="form-grid" style="margin-bottom:10px">
+      <div class="fg"><label>Produttore</label><input type="text" id="m-maker" placeholder="es. Mitsubishi"></div>
+      <div class="fg"><label>Modello / Taglia</label><input type="text" id="m-model" placeholder="es. Ecodan 6 kW"></div>
+    </div>
+    <div class="form-grid" style="margin-bottom:10px">
+      <div class="fg"><label>Carica R-290 (kg)</label><input type="number" id="m-charge" step="0.001" placeholder="0.320"></div>
+      <div class="fg"><label>Potenza nominale (kW)</label><input type="number" id="m-power" step="0.1" placeholder="6.0"></div>
+    </div>
+    <div class="fg" style="margin-bottom:10px"><label>Note / fonte dati</label><input type="text" id="m-note" placeholder="es. Scheda tecnica rev. 2024-03"></div>
+    <div class="btn-row">
+      <button class="btn btn-accent" onclick="saveManual()">💾 Aggiungi al database</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ DATABASE ═══════════════════════════════ -->
+<div class="panel" id="panel-db">
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Database prodotti R-290</div>
+    <div id="db-list">
+      <p style="color:var(--text3);font-size:12px">Nessun prodotto nel database. Aggiungili dalla scheda «Scheda PDF».</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Tabella fasce di carica · EN 378</div>
+    <table class="norm-table">
+      <tr><th>Carica R-290</th><th>Vol. critico</th><th>Dist. min.</th><th>Zona escl.</th><th>Alt. libera</th></tr>
+      <tr><td>≤ 0.10 kg</td><td>2.6 m³</td><td style="color:var(--ok)">0.6 m</td><td>1.2 m</td><td>0.4 m</td></tr>
+      <tr><td>0.10–0.20 kg</td><td>2.6–5.3 m³</td><td style="color:var(--ok)">0.8 m</td><td>1.6 m</td><td>0.5 m</td></tr>
+      <tr class="highlight"><td>0.20–0.40 kg</td><td>5.3–10.5 m³</td><td style="color:var(--warn)">1.2 m</td><td>2.4 m</td><td>0.8 m</td></tr>
+      <tr><td>0.40–0.70 kg</td><td>10.5–18.4 m³</td><td style="color:var(--warn)">1.6 m</td><td>3.2 m</td><td>1.0 m</td></tr>
+      <tr><td>0.70–1.00 kg</td><td>18.4–26.3 m³</td><td style="color:var(--danger)">2.0 m</td><td>4.0 m</td><td>1.2 m</td></tr>
+      <tr><td>&gt; 1.00 kg</td><td>&gt; 26.3 m³</td><td style="color:var(--danger)">2.5 m+</td><td>5.0 m+</td><td>1.5 m+</td></tr>
+    </table>
+  </div>
+  <div class="btn-row">
+    <button class="btn" onclick="exportDB()">📤 Esporta database JSON</button>
+    <label class="btn" style="cursor:pointer">📥 Importa JSON<input type="file" accept=".json" style="display:none" onchange="importDB(this)"></label>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ NORME ═══════════════════════════════ -->
+<div class="panel" id="panel-norme">
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Riferimenti normativi applicabili</div>
+    <div class="norm-item">
+      <div><div class="norm-name">EN 378-1:2016+A1:2020</div><div class="norm-desc">Sistemi di refrigerazione e pompe di calore — Requisiti di sicurezza e ambientali — Parte 1: Definizioni, classificazione e criteri di scelta</div></div>
+      <span class="norm-pill np-active">ATTIVA</span>
+    </div>
+    <div class="norm-item">
+      <div><div class="norm-name">EN 378-2:2016+A1:2020</div><div class="norm-desc">Parte 2: Progettazione, costruzione, prove, marcatura e documentazione</div></div>
+      <span class="norm-pill np-active">ATTIVA</span>
+    </div>
+    <div class="norm-item">
+      <div><div class="norm-name">EN 378-3:2016+A1:2020</div><div class="norm-desc">Parte 3: Sito di installazione e protezione delle persone — distanze minime, ventilazione, segnaletica</div></div>
+      <span class="norm-pill np-active">ATTIVA</span>
+    </div>
+    <div class="norm-item">
+      <div><div class="norm-name">IEC 60335-2-40:2022</div><div class="norm-desc">Sicurezza degli elettrodomestici — Requisiti particolari per le pompe di calore, condizionatori d'aria e deumidificatori (rev. con A3 refrigeranti)</div></div>
+      <span class="norm-pill np-active">ATTIVA</span>
+    </div>
+    <div class="norm-item">
+      <div><div class="norm-name">ISO 817:2014</div><div class="norm-desc">Refrigeranti — Designazione e classificazione di sicurezza. R-290 (propano) = Gruppo A3 (bassa tossicità, alta infiammabilità). LFL = 38 g/m³</div></div>
+      <span class="norm-pill np-ref">RIFERIM.</span>
+    </div>
+    <div class="norm-item">
+      <div><div class="norm-name">Reg. UE 2024/573 (F-Gas nuovo)</div><div class="norm-desc">Rifusione F-Gas: promuove refrigeranti naturali come R-290. Entrata in vigore 11 marzo 2024.</div></div>
+      <span class="norm-pill np-active">ATTIVA</span>
+    </div>
+    <div class="norm-item">
+      <div><div class="norm-name">D.Lgs. 26 agosto 2016 n. 179</div><div class="norm-desc">Recepimento italiano direttiva ATEX — aree potenzialmente esplosive in presenza di gas infiammabili</div></div>
+      <span class="norm-pill np-ref">RIFERIM.</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Proprietà fisiche R-290 (propano)</div>
+    <table class="norm-table">
+      <tr><th>Proprietà</th><th>Valore</th><th>Note</th></tr>
+      <tr><td>Formula chimica</td><td>C₃H₈</td><td>Idrocarburo</td></tr>
+      <tr><td>GWP (100 anni)</td><td style="color:var(--ok)">3</td><td>vs 2088 (R-410A)</td></tr>
+      <tr><td>ODP</td><td style="color:var(--ok)">0</td><td>Non depleta ozono</td></tr>
+      <tr><td>LFL (limite inf. infiammabilità)</td><td style="color:var(--danger)">38 g/m³</td><td>2.1% vol. in aria</td></tr>
+      <tr><td>UFL (limite sup. infiammabilità)</td><td style="color:var(--danger)">90 g/m³</td><td>9.5% vol. in aria</td></tr>
+      <tr><td>Temperatura di autoaccensione</td><td>470 °C</td><td>Relativamente alta</td></tr>
+      <tr><td>Densità vs aria</td><td style="color:var(--warn)">1.56</td><td>Più pesante → accumulo a pavimento</td></tr>
+      <tr><td>Classificazione sicurezza</td><td style="color:var(--danger)">A3</td><td>Bassa tossicità · Alta infiammabilità</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Avvertenze per il progettista</div>
+    <div class="info-box warn-box" style="margin-bottom:8px">
+      <span class="ib-icon">⚠️</span>
+      <span>R-290 è più pesante dell'aria (densità rel. 1.56). In caso di perdita tende ad accumularsi a pavimento, in cavità, tombini e pozzetti. Verificare sempre la presenza di spazi confinati sotterranei nel raggio di esclusione.</span>
+    </div>
+    <div class="info-box warn-box" style="margin-bottom:8px">
+      <span class="ib-icon">⚠️</span>
+      <span>Le aperture di ventilazione devono essere posizionate sia in alto (uscita aria calda) che in basso (sfiato gas pesante). Non installare unità sopra fossati, fosse di ispezione o pozzetti non sigillati.</span>
+    </div>
+    <div class="info-box">
+      <span class="ib-icon">ℹ️</span>
+      <span>Le distanze calcolate da questo strumento sono indicative e basate sulle norme EN 378-3 e IEC 60335-2-40. Il progettista è responsabile della verifica completa e dell'adattamento al caso specifico.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ REPORT ═══════════════════════════════ -->
+<div class="panel" id="panel-report">
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Intestazione report</div>
+    <div class="form-grid" style="margin-bottom:10px">
+      <div class="fg"><label>Nome progettista / studio</label><input type="text" id="rep-author" placeholder="Ing. Mario Rossi"></div>
+      <div class="fg"><label>Committente / cliente</label><input type="text" id="rep-client" placeholder="Condominio XYZ"></div>
+    </div>
+    <div class="form-grid" style="margin-bottom:10px">
+      <div class="fg"><label>Indirizzo sito</label><input type="text" id="rep-address" placeholder="Via Roma 1, 01100 Viterbo VT"></div>
+      <div class="fg"><label>Numero pratica / commessa</label><input type="text" id="rep-code" placeholder="2024-045-VT"></div>
+    </div>
+    <div class="fg"><label>Note integrative</label><input type="text" id="rep-notes" placeholder="Osservazioni aggiuntive per la relazione..."></div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><span class="dot"></span>Anteprima contenuto</div>
+    <div id="report-preview" style="font-size:12px;color:var(--text2);line-height:1.8">
+      Il report includerà:<br>
+      ✓ Intestazione con dati progettista e sito<br>
+      ✓ Dati unità: produttore, modello, carica R-290<br>
+      ✓ Calcolo distanze con formule e riferimenti normativi<br>
+      ✓ Tabella requisiti ventilazione<br>
+      ✓ Checklist elementi critici da verificare<br>
+      ✓ Giudizio sintetico e raccomandazioni<br>
+      ✓ Riferimenti normativi (EN 378, IEC 60335-2-40)<br>
+      ✓ Avvertenze R-290 classe A3<br>
+      ✓ Data, firma e disclaimer
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-accent" onclick="generatePDF()">📄 Genera e scarica PDF</button>
+    <button class="btn" onclick="switchTab('calc')">← Torna al calcolo</button>
+  </div>
+  <p style="font-size:11px;color:var(--text3);margin-top:10px;line-height:1.6">
+    Il documento generato è una bozza di supporto tecnico. Il professionista è responsabile della verifica e della firma del documento finale.
+  </p>
+</div>
+
+</div><!-- /content -->
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav" id="bottom-nav">
+  <button class="bnav-home" onclick="switchTab('calc')" title="Torna al calcolo">
+    ← Calcolo
+  </button>
+  <span class="bnav-context" id="bnav-ctx">Calcolo distanze</span>
+</div>
+
+<script>
+// ═══════════ STATE ═══════════
+const LFL = 38; // g/m³
+let db = JSON.parse(localStorage.getItem('r290db') || '[]');
+let extracted = null;
+
+// ═══════════ TABS ═══════════
+const tabLabels = { calc: 'Calcolo distanze', pdf: 'Importa scheda PDF', db: 'Database prodotti', norme: 'Normative', report: 'Genera report' };
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  const map = ['calc','pdf','db','norme','report'];
+  const idx = map.indexOf(id);
+  if (idx >= 0) document.querySelectorAll('.tab')[idx].classList.add('active');
+  if (id === 'db') renderDB();
+  // bottom nav
+  const homeBtn = document.querySelector('.bnav-home');
+  homeBtn.style.visibility = id === 'calc' ? 'hidden' : 'visible';
+  document.getElementById('bnav-ctx').textContent = tabLabels[id] || '';
+}
+
+// ═══════════ CALCOLO DISTANZE ═══════════
+function calcAll() {
+  const charge = parseFloat(document.getElementById('inp-charge').value) || 0;
+  const inst = document.getElementById('sel-inst').value;
+  const cat = document.getElementById('sel-cat').value;
+
+  const volCrit = (charge * 1000 / LFL);
+  const hRef = 1.0; // altezza riferimento diffusione
+  const radius = Math.sqrt(volCrit / (Math.PI * hRef));
+
+  let factorInst = 1.0;
+  if (inst === 'ext_confined') factorInst = 1.3;
+  if (inst === 'int_vent') factorInst = 1.5;
+  if (inst === 'int_mech') factorInst = 1.2;
+
+  let factorCat = 1.0;
+  if (cat === 'pub') factorCat = 1.2;
+  if (cat === 'ded') factorCat = 0.9;
+
+  let dMin, dZone, dVert;
+  if (charge <= 0.10) { dMin = 0.6; dZone = 1.2; dVert = 0.4; }
+  else if (charge <= 0.20) { dMin = 0.8; dZone = 1.6; dVert = 0.5; }
+  else if (charge <= 0.40) { dMin = 1.2; dZone = 2.4; dVert = 0.8; }
+  else if (charge <= 0.70) { dMin = 1.6; dZone = 3.2; dVert = 1.0; }
+  else if (charge <= 1.00) { dMin = 2.0; dZone = 4.0; dVert = 1.2; }
+  else { dMin = 2.5; dZone = 5.0; dVert = 1.5; }
+
+  dMin = +(dMin * factorInst * factorCat).toFixed(2);
+  dZone = +(dZone * factorInst * factorCat).toFixed(2);
+  dVert = +(dVert * factorInst).toFixed(2);
+
+  const ventArea = +(charge * 0.14).toFixed(3);
+  const volMin = +(volCrit * 1.5).toFixed(1);
+
+  // Classe colore
+  let cls = charge <= 0.20 ? 'ok' : charge <= 0.70 ? 'warn' : 'danger';
+  setResult('rc-horiz','rv-horiz', dMin.toFixed(2), cls);
+  setResult('rc-zone','rv-zone', dZone.toFixed(2), charge <= 0.20 ? 'ok' : 'warn');
+  setResult('rc-vert','rv-vert', dVert.toFixed(2), 'ok');
+
+  document.getElementById('fv-vc').textContent = volCrit.toFixed(2);
+  document.getElementById('fv-rad').textContent = radius.toFixed(2);
+  document.getElementById('fv-vent').textContent = ventArea.toFixed(3);
+  document.getElementById('fv-vol').textContent = volMin.toFixed(1);
+
+  renderChecklist(dZone, dVert);
+  renderVerdict(charge, dMin, dZone, inst, cat);
+
+  // Salva per report
+  window._calcData = { charge, inst, cat, dMin, dZone, dVert, volCrit, ventArea, volMin };
+}
+
+function setResult(cardId, valId, val, cls) {
+  const card = document.getElementById(cardId);
+  card.className = 'rcard ' + cls;
+  document.getElementById(valId).textContent = val;
+}
+
+function renderChecklist(dZone, dVert) {
+  const items = [
+    { label: 'Aperture / finestre / porte', key: 'aper', warn: true },
+    { label: 'Griglie presa aria impianti', key: 'grig', warn: true },
+    { label: 'Tombini / pozzetti / fossi', key: 'tomb', warn: true },
+    { label: 'Canali di ventilazione', key: 'vent', warn: true },
+    { label: 'Sorgenti di accensione', key: 'acc', warn: true },
+    { label: 'Muri di contenimento (h>' + (dVert + 0.2).toFixed(1) + 'm)', key: 'muri', warn: false },
+    { label: 'Aree parcheggio / garage', key: 'park', warn: true },
+    { label: 'Locali sottostanti / seminterrati', key: 'semi', warn: true },
+  ];
+  const grid = document.getElementById('check-grid');
+  grid.innerHTML = items.map(it => `
+    <div class="check-item">
+      <div class="ci-status ci-nd" id="ci-${it.key}" title="Clicca per cambiare stato" onclick="toggleCI('${it.key}','${it.warn}')">?</div>
+      <span class="ci-label">${it.label}</span>
+    </div>
+  `).join('');
+}
+
+function toggleCI(key, warn) {
+  const el = document.getElementById('ci-' + key);
+  if (el.textContent === '?') { el.textContent = '✓'; el.className = 'ci-status ci-ok'; }
+  else if (el.textContent === '✓') { el.textContent = warn === 'true' ? '✗' : '✓'; el.className = warn === 'true' ? 'ci-status ci-warn' : 'ci-status ci-ok'; if(warn !== 'true') return; }
+  else { el.textContent = '?'; el.className = 'ci-status ci-nd'; }
+}
+
+function renderVerdict(charge, dMin, dZone, inst, cat) {
+  const box = document.getElementById('verdict-box');
+  const txt = document.getElementById('verdict-text');
+  let msg, cls;
+  if (charge <= 0.20) {
+    msg = `✓ Carica ridotta (${charge.toFixed(3)} kg). Distanza minima ${dMin} m facilmente rispettabile nella maggior parte delle installazioni esterne standard. Verificare la presenza di aperture nel raggio di ${dZone} m.`;
+    cls = 'info-box';
+  } else if (charge <= 0.40) {
+    msg = `⚠ Carica media (${charge.toFixed(3)} kg). Richiesta zona di esclusione di ${dZone} m di raggio. Necessaria verifica attenta di tombini, aperture e sorgenti di accensione. Ventilazione minima: ${(charge*0.14).toFixed(3)} m².`;
+    cls = 'info-box warn-box';
+  } else {
+    msg = `⛔ Carica elevata (${charge.toFixed(3)} kg). Zona di esclusione ampliata a ${dZone} m. Valutazione ATEX probabilmente necessaria. Considerare locale tecnico dedicato con rilevatore di gas certificato ATEX.`;
+    cls = 'info-box warn-box';
+  }
+  if (inst.startsWith('int')) msg += ' Installazione interna: obbligo ventilazione certificata e rilevatore di perdite.';
+  box.className = cls;
+  txt.textContent = msg;
+}
+
+// ═══════════ DATABASE ═══════════
+function saveDB() {
+  localStorage.setItem('r290db', JSON.stringify(db));
+  updateModelSelect();
+}
+
+function renderDB() {
+  const list = document.getElementById('db-list');
+  if (!db.length) {
+    list.innerHTML = '<p style="color:var(--text3);font-size:12px">Nessun prodotto. Aggiungili tramite PDF o manualmente.</p>';
+    return;
+  }
+  list.innerHTML = db.map((e,i) => `
+    <div class="db-entry">
+      <div style="flex:1">
+        <div class="db-model">${e.maker} ${e.model}</div>
+        <div class="db-maker">${e.power ? e.power + ' kW · ' : ''}${e.note || ''}</div>
+      </div>
+      <span class="db-charge">${(+e.charge).toFixed(3)} kg</span>
+      <button class="db-del" onclick="deleteEntry(${i})" title="Elimina">✕</button>
+    </div>
+  `).join('');
+}
+
+function updateModelSelect() {
+  const sel = document.getElementById('sel-model');
+  const val = sel.value;
+  sel.innerHTML = '<option value="">— Selezione manuale —</option>';
+  db.forEach((e,i) => {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = `${e.maker} ${e.model} (${(+e.charge).toFixed(3)} kg)`;
+    sel.appendChild(o);
+  });
+  sel.value = val;
+}
+
+function loadFromDB() {
+  const idx = document.getElementById('sel-model').value;
+  if (idx === '') return;
+  const e = db[parseInt(idx)];
+  document.getElementById('inp-charge').value = (+e.charge).toFixed(3);
+  calcAll();
+}
+
+function deleteEntry(i) {
+  if (!confirm('Eliminare ' + db[i].maker + ' ' + db[i].model + '?')) return;
+  db.splice(i, 1);
+  saveDB();
+  renderDB();
+}
+
+function saveManual() {
+  const maker = document.getElementById('m-maker').value.trim();
+  const model = document.getElementById('m-model').value.trim();
+  const charge = parseFloat(document.getElementById('m-charge').value);
+  if (!maker || !model || !charge) { alert('Compila almeno produttore, modello e carica.'); return; }
+  db.push({ maker, model, charge, power: document.getElementById('m-power').value, note: document.getElementById('m-note').value });
+  saveDB();
+  ['m-maker','m-model','m-charge','m-power','m-note'].forEach(id => document.getElementById(id).value = '');
+  alert('Prodotto aggiunto al database.');
+}
+
+function exportDB() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'r290_database.json';
+  a.click();
+}
+
+function importDB(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) throw new Error('Formato non valido');
+      db = [...db, ...data];
+      saveDB();
+      alert(`Importati ${data.length} prodotti.`);
+      renderDB();
+    } catch { alert('Errore: file JSON non valido.'); }
+  };
+  reader.readAsText(file);
+}
+
+// ═══════════ FILE / AI EXTRACTION ═══════════
+async function handleFile(file) {
+  if (!file) return;
+  const status = document.getElementById('ai-status');
+  const dot = document.getElementById('ai-dot');
+  const msg = document.getElementById('ai-msg');
+  status.style.display = 'flex';
+  dot.className = 'ai-dot thinking';
+  msg.textContent = 'Lettura file in corso...';
+
+  try {
+    let content;
+    if (file.type === 'application/pdf') {
+      content = await readFileAsBase64(file);
+      msg.textContent = 'Invio a Claude AI per estrazione dati...';
+      await extractFromPDF(content, file.type);
+    } else if (file.type.startsWith('image/')) {
+      content = await readFileAsBase64(file);
+      msg.textContent = 'Analisi immagine scheda tecnica...';
+      await extractFromImage(content, file.type);
+    }
+  } catch(e) {
+    dot.className = 'ai-dot';
+    msg.textContent = 'Errore: ' + e.message;
+  }
+}
+
+function readFileAsBase64(file) {
+  return new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = e => res(e.target.result.split(',')[1]);
+    reader.onerror = () => rej(new Error('Lettura file fallita'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function extractFromPDF(b64, mime) {
+  const dot = document.getElementById('ai-dot');
+  const msg = document.getElementById('ai-msg');
+  msg.textContent = 'Claude sta analizzando la scheda tecnica...';
+
+  const prompt = `Sei un tecnico specializzato in pompe di calore. Analizza questa scheda tecnica e estrai TUTTI i modelli con le rispettive cariche di refrigerante R-290.
+
+Rispondi SOLO con JSON valido, nessun testo aggiuntivo, nessun markdown:
+{
+  "maker": "nome produttore",
+  "models": [
+    {"model": "nome modello/taglia", "charge_kg": 0.000, "power_kw": 0.0, "note": "fonte o revisione"}
+  ]
+}
+
+Se non trovi dati R-290, restituisci {"maker":"","models":[]}.`;
+
+  const body = {
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 1000,
+    messages: [{
+      role: 'user',
+      content: [{
+        type: 'document',
+        source: { type: 'base64', media_type: mime || 'application/pdf', data: b64 }
+      }, { type: 'text', text: prompt }]
+    }]
+  };
+
+  await callClaude(body);
+}
+
+async function extractFromImage(b64, mime) {
+  const prompt = `Sei un tecnico specializzato in pompe di calore. Analizza questa immagine di una scheda tecnica e estrai modelli e cariche R-290.
+
+Rispondi SOLO con JSON valido:
+{
+  "maker": "nome produttore",
+  "models": [
+    {"model": "nome modello/taglia", "charge_kg": 0.000, "power_kw": 0.0, "note": "fonte"}
+  ]
+}
+
+Se non trovi dati R-290, restituisci {"maker":"","models":[]}.`;
+
+  const body = {
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 1000,
+    messages: [{
+      role: 'user',
+      content: [{
+        type: 'image',
+        source: { type: 'base64', media_type: mime, data: b64 }
+      }, { type: 'text', text: prompt }]
+    }]
+  };
+
+  await callClaude(body);
+}
+
+async function callClaude(body) {
+  const dot = document.getElementById('ai-dot');
+  const msg = document.getElementById('ai-msg');
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (!resp.ok) throw new Error('Errore API: ' + resp.status);
+  const data = await resp.json();
+  const text = data.content.map(c => c.text || '').join('');
+  const clean = text.replace(/```json|```/g, '').trim();
+
+  let parsed;
+  try { parsed = JSON.parse(clean); } catch { throw new Error('Risposta AI non interpretabile'); }
+
+  if (!parsed.models || !parsed.models.length) {
+    dot.className = 'ai-dot';
+    msg.textContent = 'Nessun dato R-290 trovato nella scheda. Prova con un\'altra pagina o inserisci manualmente.';
+    return;
+  }
+
+  dot.className = 'ai-dot done';
+  msg.textContent = `Trovati ${parsed.models.length} modello/i · Produttore: ${parsed.maker}`;
+  extracted = parsed;
+  showExtracted(parsed);
+}
+
+function showExtracted(data) {
+  const card = document.getElementById('extracted-card');
+  const content = document.getElementById('extracted-content');
+  card.style.display = 'block';
+  content.innerHTML = `
+    <p style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:10px">Produttore: ${data.maker}</p>
+    ${data.models.map((m,i) => `
+      <div class="db-entry">
+        <div style="flex:1">
+          <div class="db-model">${m.model}</div>
+          <div class="db-maker">${m.power_kw ? m.power_kw + ' kW · ' : ''}${m.note || ''}</div>
+        </div>
+        <span class="db-charge">${(+m.charge_kg).toFixed(3)} kg</span>
+      </div>
+    `).join('')}
+  `;
+}
+
+function saveExtracted() {
+  if (!extracted) return;
+  extracted.models.forEach(m => {
+    db.push({ maker: extracted.maker, model: m.model, charge: m.charge_kg, power: m.power_kw, note: m.note || 'Da scheda PDF' });
+  });
+  saveDB();
+  document.getElementById('extracted-card').style.display = 'none';
+  extracted = null;
+  alert(`Salvati ${extracted ? 0 : db.length} prodotti nel database.`);
+  switchTab('db');
+}
+
+// ═══════════ PDF REPORT ═══════════
+function generatePDF() {
+  const d = window._calcData;
+  if (!d) { alert('Prima esegui il calcolo nella scheda «Calcolo».'); switchTab('calc'); return; }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+  const W = 210, ML = 20, MR = 190, TW = MR - ML;
+  let y = 20;
+
+  // Colori
+  const cDark = [10, 22, 40];
+  const cAccent = [14, 165, 233];
+  const cGreen = [34, 197, 94];
+  const cWarn = [245, 158, 11];
+  const cDanger = [239, 68, 68];
+  const cGray = [100, 116, 139];
+  const cLight = [226, 232, 240];
+
+  // Header band
+  doc.setFillColor(...cDark);
+  doc.rect(0, 0, W, 38, 'F');
+  doc.setFillColor(...cAccent);
+  doc.rect(0, 36, W, 2, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(255, 255, 255);
+  doc.text('R-290 SAFETY CALCULATOR', ML, 16);
+
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...cLight);
+  doc.text('Valutazione distanze di sicurezza · Pompe di calore · Gas propano R-290', ML, 24);
+  doc.text('Riferimenti: EN 378-1/2/3:2016+A1:2020 · IEC 60335-2-40:2022 · ISO 817:2014', ML, 30);
+
+  // Badge A3
+  doc.setFillColor(...cDanger);
+  doc.roundedRect(MR - 38, 10, 36, 12, 2, 2, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(255, 255, 255);
+  doc.text('⚠ CLASSE A3', MR - 36, 17.5);
+
+  y = 48;
+
+  // Dati progetto
+  const author = document.getElementById('rep-author').value;
+  const client = document.getElementById('rep-client').value;
+  const address = document.getElementById('rep-address').value;
+  const code = document.getElementById('rep-code').value;
+  const notes = document.getElementById('rep-notes').value;
+
+  if (author || client || address || code) {
+    doc.setFillColor(241, 245, 249);
+    doc.rect(ML, y, TW, 28, 'F');
+    doc.setDrawColor(...cLight);
+    doc.rect(ML, y, TW, 28, 'S');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...cGray);
+    doc.text('DATI PROGETTO', ML + 4, y + 6);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(30, 41, 59);
+    if (author) doc.text('Progettista: ' + author, ML + 4, y + 13);
+    if (client) doc.text('Committente: ' + client, ML + TW/2, y + 13);
+    if (address) doc.text('Sito: ' + address, ML + 4, y + 20);
+    if (code) doc.text('Commessa: ' + code, ML + TW/2, y + 20);
+    const dateStr = new Date().toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    doc.text('Data: ' + dateStr, ML + 4, y + 27);
+    y += 34;
+  }
+
+  // Sezione calcolo
+  const sectionHeader = (title, col) => {
+    doc.setFillColor(...(col || cDark));
+    doc.rect(ML, y, TW, 7, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(255, 255, 255);
+    doc.text(title, ML + 3, y + 5);
+    y += 10;
+  };
+
+  sectionHeader('DATI UNITÀ INSTALLATA');
+  const modelSel = document.getElementById('sel-model');
+  const modelName = modelSel.value !== '' ? modelSel.options[modelSel.selectedIndex].text : 'Inserimento manuale';
+  const instMap = { ext: 'Esterno — spazio aperto', ext_confined: 'Esterno — spazio confinato', int_vent: 'Interno con ventilazione naturale', int_mech: 'Interno con ventilazione meccanica' };
+  const catMap = { pub: 'Accesso pubblico non controllato', pro: 'Uso professionale / tecnico', ded: 'Locale tecnico dedicato chiuso a chiave' };
+
+  const rows = [
+    ['Modello / Taglia', modelName],
+    ['Carica R-290', d.charge.toFixed(3) + ' kg'],
+    ['Tipo installazione', instMap[d.inst]],
+    ['Categoria locale', catMap[d.cat]],
+  ];
+
+  rows.forEach(r => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...cGray);
+    doc.text(r[0] + ':', ML, y + 4);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(30, 41, 59);
+    doc.text(r[1], ML + 55, y + 4);
+    y += 7;
+  });
+
+  y += 4;
+  sectionHeader('CALCOLO DISTANZE DI SICUREZZA · EN 378-3');
+
+  // Formula
+  doc.setFillColor(248, 250, 252);
+  doc.rect(ML, y, TW, 22, 'F');
+  doc.setDrawColor(...cLight);
+  doc.rect(ML, y, TW, 22, 'S');
+  doc.setFont('courier', 'normal'); doc.setFontSize(8); doc.setTextColor(...cGray);
+  doc.text('LFL (R-290) = 38 g/m³', ML + 4, y + 5);
+  doc.text(`Volume critico = ${d.charge.toFixed(3)} kg × 1000 / 38 g/m³ = ${d.volCrit.toFixed(2)} m³`, ML + 4, y + 11);
+  doc.text(`Raggio esclusione = √(${d.volCrit.toFixed(2)} / (π × 1.0)) = ${Math.sqrt(d.volCrit / Math.PI).toFixed(2)} m`, ML + 4, y + 17);
+  y += 27;
+
+  // Result boxes
+  const boxes = [
+    { label: 'DIST. ORIZZONTALE MIN.', value: d.dMin.toFixed(2) + ' m', col: d.charge <= 0.20 ? cGreen : cWarn },
+    { label: 'ZONA DI ESCLUSIONE', value: d.dZone.toFixed(2) + ' m raggio', col: d.charge <= 0.20 ? cGreen : cWarn },
+    { label: 'ALTEZZA LIBERA PAVIMENTO', value: d.dVert.toFixed(2) + ' m', col: cGreen },
+  ];
+
+  const bW = TW / 3 - 2;
+  boxes.forEach((b, i) => {
+    const bx = ML + i * (bW + 3);
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(bx, y, bW, 18, 2, 2, 'F');
+    doc.setDrawColor(...b.col);
+    doc.setLineWidth(0.8);
+    doc.roundedRect(bx, y, bW, 18, 2, 2, 'S');
+    doc.setLineWidth(0.2);
+    doc.setFillColor(...b.col);
+    doc.rect(bx, y, bW, 2, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(...cGray);
+    doc.text(b.label, bx + 3, y + 8, { maxWidth: bW - 6 });
+    doc.setFontSize(12); doc.setTextColor(...b.col);
+    doc.text(b.value, bx + bW/2, y + 15, { align: 'center' });
+  });
+  y += 24;
+
+  // Ventilazione
+  y += 3;
+  sectionHeader('REQUISITI VENTILAZIONE · IEC 60335-2-40');
+  const ventRows = [
+    ['Apertura ventilazione minima', (d.ventArea).toFixed(3) + ' m²', 'carica × 0.14 m²/kg'],
+    ['Volume locale minimo (se chiuso)', d.volMin.toFixed(1) + ' m³', 'Vol. critico × 1.5 (fattore sicurezza)'],
+  ];
+  ventRows.forEach(r => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...cGray);
+    doc.text(r[0] + ':', ML, y + 4);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(30, 41, 59);
+    doc.text(r[1], ML + 72, y + 4);
+    doc.setFontSize(8); doc.setTextColor(...cGray);
+    doc.text('(' + r[2] + ')', ML + 95, y + 4);
+    y += 7;
+  });
+
+  y += 4;
+  sectionHeader('CHECKLIST ELEMENTI CRITICI DA VERIFICARE');
+
+  const checkItems = [
+    'Aperture (finestre/porte) nel raggio di esclusione',
+    'Griglie presa aria condizionatori/VMC',
+    'Tombini, pozzetti o cavità sotterranee',
+    'Canali di ventilazione passanti',
+    'Sorgenti di accensione (bruciatori, quadri elettrici)',
+    'Muri di contenimento (verifica altezza > ' + (d.dVert + 0.2).toFixed(1) + ' m)',
+    'Aree parcheggio o garage sottostanti',
+    'Locali seminterrati o scantinati',
+  ];
+
+  const ciEls = document.querySelectorAll('.ci-status');
+  checkItems.forEach((item, i) => {
+    const st = ciEls[i] ? ciEls[i].textContent : '?';
+    const color = st === '✓' ? cGreen : st === '✗' ? cDanger : cGray;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...color);
+    doc.text((st === '✓' ? '✓' : st === '✗' ? '✗' : '○') + ' ' + item, ML, y + 4);
+    y += 6.5;
+  });
+
+  // Giudizio
+  y += 3;
+  sectionHeader('GIUDIZIO SINTETICO');
+  const verdictEl = document.getElementById('verdict-text');
+  const verdictLines = doc.splitTextToSize(verdictEl.textContent, TW - 6);
+  const vH = verdictLines.length * 5 + 8;
+  const vCol = d.charge <= 0.20 ? [219, 234, 254] : [254, 243, 199];
+  doc.setFillColor(...vCol);
+  doc.rect(ML, y, TW, vH, 'F');
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(30, 41, 59);
+  doc.text(verdictLines, ML + 4, y + 5);
+  y += vH + 6;
+
+  if (notes) {
+    sectionHeader('NOTE INTEGRATIVE');
+    const noteLines = doc.splitTextToSize(notes, TW - 6);
+    doc.setFont('helvetica', 'italic'); doc.setFontSize(9); doc.setTextColor(...cGray);
+    doc.text(noteLines, ML, y + 4);
+    y += noteLines.length * 5 + 10;
+  }
+
+  // Norme
+  if (y < 220) {
+    sectionHeader('RIFERIMENTI NORMATIVI', cGray);
+    const norms = ['EN 378-1/2/3:2016+A1:2020', 'IEC 60335-2-40:2022', 'ISO 817:2014 (A3 — LFL 38 g/m³)', 'Reg. UE 2024/573 (F-Gas)'];
+    norms.forEach(n => {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...cGray);
+      doc.text('▸ ' + n, ML, y);
+      y += 5;
+    });
+  }
+
+  // Footer
+  doc.setFillColor(...cDark);
+  doc.rect(0, 282, W, 15, 'F');
+  doc.setFont('helvetica', 'italic'); doc.setFontSize(7); doc.setTextColor(...cGray);
+  doc.text('Documento generato con R-290 Safety Calc. Le distanze sono indicative secondo EN 378-3 e IEC 60335-2-40. Il professionista è responsabile della verifica e firma del documento finale.', ML, 289, { maxWidth: W - 40 });
+  doc.setFont('helvetica', 'normal'); doc.setTextColor(...cAccent);
+  doc.text('Pag. 1/1', MR, 289, { align: 'right' });
+
+  const dateFile = new Date().toISOString().slice(0, 10);
+  doc.save(`R290_Safety_Report_${dateFile}.pdf`);
+}
+
+// ═══════════ INIT ═══════════
+updateModelSelect();
+calcAll();
+document.querySelector('.bnav-home').style.visibility = 'hidden';
+</script>
+</body>
+</html>
